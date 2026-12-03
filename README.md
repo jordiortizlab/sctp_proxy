@@ -1,4 +1,8 @@
-# A Generic SCTP Proxy 
+# A Generic SCTP Proxy
+
+Fork of Michael Tuexen's SCTP↔SCTP proxy (2016), kept here as the reference
+implementation of an association-preserving proxy: it is the cleanest of the
+three in this lab and the model the multi-homing work follows.
 
 ## Features
 The proxy preserves message boundaries, the ordered/unordered property, the payload protocol identifier, and the stream identifier.
@@ -16,6 +20,21 @@ The following table shows how to compile the code.
 
 On Linux, you must have installed the `libsctp-dev` package.
 This provides the required header files and the required library.
+
+## Building with the makefile
+
+```sh
+make          # release build (-O2 -Wall -Wextra) -> ./proxy
+make debug    # -g -O0 -> ./proxy
+make clean
+make run ARGS="-i 10 -o 10 -L 10.28.28.66,192.168.69.66:5001 \
+               -X 10.28.28.66,192.168.69.66 -S 10.28.28.66,192.168.69.66:5000"
+```
+
+The makefile is portable between bmake and GNU make and detects `libsctp` with
+`ldconfig`, so the same `make` works on FreeBSD (SCTP in libc) and Linux
+(`lksctp-tools`). It replaces the previous one, where `make debug` and
+`make release` produced binaries literally named `debug` and `release`.
 
 ## Command Line Arguments
 
@@ -35,3 +54,14 @@ The proxy will allow 2048 incoming streams from clients and requests 1024 outgoi
 It will listen for clients on port 5001 using the IP-addresses 127.0.0.1 and ::1 as specified by the `-L` option.
 When connecting to a server, the proxy will use the IP-addresses 127.0.0.1 and ::1 as specified by the `-X` option.
 The proxy will connect to two servers, one listening at the IP-addresses 127.0.0.1 and ::1 on port 6001, and one litening at the IP addresses 127.0.0.1 and ::1 on port 6002, as specified by the `-S` options.
+
+## Changes in this fork
+
+* Subscribed to the `data_io` event on both the listening and the outgoing
+  sockets (without it `sndrcvinfo` is not filled and the ppid/stream/order
+  cannot be preserved).
+* Portable makefile with `release`/`debug`/`run`/`clean` targets.
+
+The per-message path selection work (rotating the egress path *inside* one
+multi-homed association, instead of one association per client) lives in the
+`sibling repository` `mhsctp`, directory `proxy_app/`.
